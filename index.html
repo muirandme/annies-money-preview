@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Annie's Money — Income &amp; Expenditure</title>
+<meta name="description" content="Annie's Money — Square takings and Zempler bank activity, by day, week, month, quarter or year." />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: { sans: ['"IBM Plex Sans"', 'system-ui', 'sans-serif'] },
+        colors: {
+          brand:  { 50:'#eef3ec',100:'#d6e3d1',400:'#5e8f54',500:'#4a7c45',600:'#3c6838',700:'#2f5430',800:'#24412e',900:'#1b3023' },
+          matcha: { 400:'#9bbb5a',500:'#8aa650',600:'#6f8a3e' },
+          clay:   { 50:'#f7ede4',400:'#d98e5e',500:'#cf7c46',600:'#b9682f' },
+          cream:  { 50:'#faf7ef',100:'#f3ecdd' },
+        },
+      },
+    },
+  };
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  :root { color-scheme: light dark; }
+  body { -webkit-font-smoothing: antialiased; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: rgba(100,116,139,.35); border-radius: 99px; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  .view { display: none; }
+  .view.active { display: block; }
+  .seg-active { background:#fff; color:#24412e; box-shadow:0 1px 2px rgba(15,23,42,.12); }
+  .dark .seg-active { background:#24412e; color:#fff; }
+</style>
+</head>
+<body class="bg-cream-50 dark:bg-stone-950 text-stone-800 dark:text-stone-100 font-sans antialiased">
+
+<!-- ============ APP SHELL ============ -->
+<div class="min-h-dvh flex">
+
+  <!-- Sidebar (desktop) -->
+  <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900">
+    <div class="h-16 flex items-center gap-2.5 px-6 border-b border-stone-200 dark:border-stone-800">
+      <div class="annies-logo h-10 w-10 shrink-0"></div>
+      <div>
+        <p class="font-semibold leading-tight">Annie's Money</p>
+        <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-tight">On The Court · Glasgow</p>
+      </div>
+    </div>
+    <nav class="flex-1 p-3 space-y-1" id="sidenav">
+      <button data-nav="overview" class="navbtn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+        <i data-lucide="layout-dashboard" class="h-[18px] w-[18px]"></i> Overview
+      </button>
+      <button data-nav="spending" class="navbtn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+        <i data-lucide="pie-chart" class="h-[18px] w-[18px]"></i> Spending
+      </button>
+      <button data-nav="transactions" class="navbtn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+        <i data-lucide="receipt-text" class="h-[18px] w-[18px]"></i> Transactions
+      </button>
+      <button data-nav="settings" class="navbtn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+        <i data-lucide="settings" class="h-[18px] w-[18px]"></i> Settings
+      </button>
+    </nav>
+    <div class="p-3 border-t border-stone-200 dark:border-stone-800">
+      <div class="flex items-center gap-3 px-3 py-2">
+        <div class="h-8 w-8 rounded-full bg-clay-500 text-white grid place-items-center text-sm font-semibold">M</div>
+        <div class="min-w-0">
+          <p class="text-sm font-medium truncate">Mark</p>
+          <p class="text-[11px] text-stone-500 dark:text-stone-400 truncate">Owner</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main column -->
+  <div class="flex-1 min-w-0 flex flex-col pb-16 lg:pb-0">
+
+    <!-- Top bar -->
+    <header class="sticky top-0 z-20 h-16 flex items-center gap-3 px-4 sm:px-6 border-b border-stone-200 dark:border-stone-800 bg-white/85 dark:bg-stone-900/85 backdrop-blur">
+      <div class="lg:hidden flex items-center gap-2 mr-1">
+        <div class="annies-logo h-9 w-9 shrink-0"></div>
+      </div>
+      <h1 id="pageTitle" class="text-lg font-semibold tracking-tight">Overview</h1>
+
+      <div class="ml-auto flex items-center gap-2">
+        <button id="syncBtn" class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+          <i data-lucide="refresh-cw" class="h-4 w-4"></i> Sync now
+        </button>
+        <button id="themeBtn" aria-label="Toggle dark mode" class="h-9 w-9 grid place-items-center rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+          <i data-lucide="moon" class="h-[18px] w-[18px]" data-theme-icon></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Period picker bar -->
+    <div class="px-4 sm:px-6 py-3 border-b border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 flex flex-wrap items-center gap-3">
+      <div id="granularity" class="inline-flex p-1 rounded-xl bg-stone-100 dark:bg-stone-800 text-sm">
+        <button data-g="day"     class="seg px-3 py-1.5 rounded-lg font-medium text-stone-600 dark:text-stone-300 transition">Day</button>
+        <button data-g="week"    class="seg px-3 py-1.5 rounded-lg font-medium text-stone-600 dark:text-stone-300 transition">Week</button>
+        <button data-g="month"   class="seg px-3 py-1.5 rounded-lg font-medium text-stone-600 dark:text-stone-300 transition">Month</button>
+        <button data-g="quarter" class="seg px-3 py-1.5 rounded-lg font-medium text-stone-600 dark:text-stone-300 transition">Quarter</button>
+        <button data-g="year"    class="seg px-3 py-1.5 rounded-lg font-medium text-stone-600 dark:text-stone-300 transition">Year</button>
+      </div>
+      <div class="flex items-center gap-1 ml-auto">
+        <button id="prevPeriod" aria-label="Previous period" class="h-9 w-9 grid place-items-center rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 transition"><i data-lucide="chevron-left" class="h-4 w-4"></i></button>
+        <div id="periodLabel" class="px-3 min-w-[150px] text-center text-sm font-semibold tabular">This month</div>
+        <button id="nextPeriod" aria-label="Next period" class="h-9 w-9 grid place-items-center rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 transition disabled:opacity-40 disabled:pointer-events-none"><i data-lucide="chevron-right" class="h-4 w-4"></i></button>
+      </div>
+    </div>
+
+    <!-- Scroll area -->
+    <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+
+      <!-- ===== OVERVIEW ===== -->
+      <section data-view="overview" class="view active space-y-5">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 sm:p-5">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-medium text-stone-500 dark:text-stone-400 uppercase tracking-wide">Bank balance</p>
+              <i data-lucide="landmark" class="h-4 w-4 text-stone-400"></i>
+            </div>
+            <p id="kpiBalance" class="mt-2 text-2xl font-semibold tabular">£0</p>
+            <p class="mt-1 text-xs text-stone-500 dark:text-stone-400">Zempler · live</p>
+          </div>
+          <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 sm:p-5">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-medium text-stone-500 dark:text-stone-400 uppercase tracking-wide">Income</p>
+              <i data-lucide="trending-up" class="h-4 w-4 text-brand-500"></i>
+            </div>
+            <p id="kpiIncome" class="mt-2 text-2xl font-semibold tabular text-brand-600 dark:text-brand-400">£0</p>
+            <p id="kpiIncomeDelta" class="mt-1 text-xs text-stone-500 dark:text-stone-400">—</p>
+          </div>
+          <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 sm:p-5">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-medium text-stone-500 dark:text-stone-400 uppercase tracking-wide">Expenditure</p>
+              <i data-lucide="trending-down" class="h-4 w-4 text-clay-500"></i>
+            </div>
+            <p id="kpiSpend" class="mt-2 text-2xl font-semibold tabular text-clay-600 dark:text-clay-500">£0</p>
+            <p id="kpiSpendDelta" class="mt-1 text-xs text-stone-500 dark:text-stone-400">—</p>
+          </div>
+          <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 sm:p-5">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-medium text-stone-500 dark:text-stone-400 uppercase tracking-wide">Net</p>
+              <i data-lucide="scale" class="h-4 w-4 text-stone-400"></i>
+            </div>
+            <p id="kpiNet" class="mt-2 text-2xl font-semibold tabular">£0</p>
+            <p id="kpiNetDelta" class="mt-1 text-xs text-stone-500 dark:text-stone-400">—</p>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="font-semibold">Income vs expenditure</h2>
+              <p id="chartSub" class="text-xs text-stone-500 dark:text-stone-400">By day</p>
+            </div>
+            <div class="flex items-center gap-4 text-xs">
+              <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-brand-600"></span>Income</span>
+              <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-clay-500"></span>Spend</span>
+            </div>
+          </div>
+          <div class="h-64 sm:h-80"><canvas id="barChart"></canvas></div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-5">
+          <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 sm:p-5">
+            <h2 class="font-semibold mb-3">Top spending categories</h2>
+            <div id="ovTopCats" class="space-y-3"></div>
+          </div>
+          <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-semibold">Recent activity</h2>
+              <button class="navbtn text-xs font-medium text-brand-700 dark:text-brand-500 hover:underline" data-nav="transactions">View all</button>
+            </div>
+            <div id="ovRecent" class="divide-y divide-stone-100 dark:divide-stone-800"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SPENDING ===== -->
+      <section data-view="spending" class="view space-y-5">
+        <div class="grid lg:grid-cols-5 gap-5">
+          <div class="lg:col-span-2 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 sm:p-5">
+            <h2 class="font-semibold mb-1">Where the money went</h2>
+            <p id="spendSub" class="text-xs text-stone-500 dark:text-stone-400 mb-3">This month</p>
+            <div class="h-56 sm:h-64 relative"><canvas id="donutChart"></canvas></div>
+            <div class="mt-3 text-center">
+              <p class="text-xs text-stone-500 dark:text-stone-400">Total spend</p>
+              <p id="donutTotal" class="text-2xl font-semibold tabular">£0</p>
+            </div>
+          </div>
+          <div class="lg:col-span-3 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 sm:p-5">
+            <h2 class="font-semibold mb-4">Category breakdown</h2>
+            <div id="spendList" class="space-y-4"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TRANSACTIONS ===== -->
+      <section data-view="transactions" class="view space-y-4">
+        <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-3 sm:p-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 min-w-[180px]">
+              <i data-lucide="search" class="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"></i>
+              <input id="txnSearch" type="search" placeholder="Search description or payee…" class="w-full pl-9 pr-3 py-2 rounded-lg bg-stone-100 dark:bg-stone-800 border border-transparent focus:border-brand-500 focus:bg-white dark:focus:bg-stone-900 outline-none text-sm" />
+            </div>
+            <select id="txnSource" class="px-3 py-2 rounded-lg bg-stone-100 dark:bg-stone-800 text-sm outline-none border border-transparent focus:border-brand-500">
+              <option value="all">All accounts</option>
+              <option value="square">Square</option>
+              <option value="zempler">Zempler</option>
+            </select>
+            <select id="txnDir" class="px-3 py-2 rounded-lg bg-stone-100 dark:bg-stone-800 text-sm outline-none border border-transparent focus:border-brand-500">
+              <option value="all">In &amp; out</option>
+              <option value="in">Money in</option>
+              <option value="out">Money out</option>
+            </select>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 overflow-hidden">
+          <div id="txnList" class="divide-y divide-stone-100 dark:divide-stone-800"></div>
+          <div id="txnEmpty" class="hidden p-10 text-center text-sm text-stone-500 dark:text-stone-400">
+            <i data-lucide="inbox" class="h-8 w-8 mx-auto mb-2 text-stone-300 dark:text-stone-600"></i>
+            No transactions match your filters in this period.
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SETTINGS ===== -->
+      <section data-view="settings" class="view space-y-5">
+        <div class="grid sm:grid-cols-2 gap-5">
+          <!-- Square -->
+          <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center gap-3">
+                <div class="h-11 w-11 rounded-xl bg-stone-900 text-white grid place-items-center"><i data-lucide="square" class="h-5 w-5"></i></div>
+                <div>
+                  <p class="font-semibold">Square</p>
+                  <p class="text-xs text-stone-500 dark:text-stone-400">Card &amp; POS takings</p>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-brand-500/10 dark:bg-brand-500/10 text-emerald-700 dark:text-emerald-400"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Connected</span>
+            </div>
+            <dl class="mt-4 text-sm space-y-2">
+              <div class="flex justify-between"><dt class="text-stone-500 dark:text-stone-400">Last synced</dt><dd class="font-medium">Today, 06:00</dd></div>
+              <div class="flex justify-between"><dt class="text-stone-500 dark:text-stone-400">Transactions</dt><dd class="font-medium tabular" id="setSquareCount">—</dd></div>
+            </dl>
+          </div>
+          <!-- Zempler -->
+          <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center gap-3">
+                <div class="h-11 w-11 rounded-xl bg-brand-800 text-white grid place-items-center"><i data-lucide="landmark" class="h-5 w-5"></i></div>
+                <div>
+                  <p class="font-semibold">Zempler Bank</p>
+                  <p class="text-xs text-stone-500 dark:text-stone-400">Open Banking · GoCardless</p>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-brand-500/10 dark:bg-brand-500/10 text-emerald-700 dark:text-emerald-400"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Connected</span>
+            </div>
+            <dl class="mt-4 text-sm space-y-2">
+              <div class="flex justify-between"><dt class="text-stone-500 dark:text-stone-400">Last synced</dt><dd class="font-medium">Today, 06:00</dd></div>
+              <div class="flex justify-between"><dt class="text-stone-500 dark:text-stone-400">Consent renews</dt><dd class="font-medium">in 74 days</dd></div>
+            </dl>
+            <button class="mt-4 w-full py-2 rounded-lg border border-stone-200 dark:border-stone-700 text-sm font-medium hover:bg-stone-100 dark:hover:bg-stone-800 transition">Reconnect</button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-semibold">Spending categories &amp; rules</h2>
+            <button class="text-xs font-medium text-brand-700 dark:text-brand-500 hover:underline">Add rule</button>
+          </div>
+          <p class="text-sm text-stone-500 dark:text-stone-400 mb-4">Transactions are auto-sorted into categories. Square payouts landing in Zempler are tagged as internal transfers so income isn't double-counted.</p>
+          <div id="catRules" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5">
+          <h2 class="font-semibold mb-3">Sync history</h2>
+          <div class="space-y-2 text-sm">
+            <div class="flex items-center justify-between py-1.5"><span class="flex items-center gap-2"><i data-lucide="check-circle-2" class="h-4 w-4 text-brand-500"></i>Today, 06:00</span><span class="text-stone-500 dark:text-stone-400">+18 transactions</span></div>
+            <div class="flex items-center justify-between py-1.5"><span class="flex items-center gap-2"><i data-lucide="check-circle-2" class="h-4 w-4 text-brand-500"></i>Yesterday, 06:00</span><span class="text-stone-500 dark:text-stone-400">+24 transactions</span></div>
+            <div class="flex items-center justify-between py-1.5"><span class="flex items-center gap-2"><i data-lucide="check-circle-2" class="h-4 w-4 text-brand-500"></i>8 Jun, 06:00</span><span class="text-stone-500 dark:text-stone-400">+21 transactions</span></div>
+          </div>
+        </div>
+        <p class="text-center text-xs text-stone-400 dark:text-stone-600 pt-2">Prototype with sample data · Annie's Money</p>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- Bottom nav (mobile) -->
+<nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-white/95 dark:bg-stone-900/95 backdrop-blur border-t border-stone-200 dark:border-stone-800 grid grid-cols-4">
+  <button data-nav="overview"     class="navbtn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-stone-500 dark:text-stone-400"><i data-lucide="layout-dashboard" class="h-5 w-5"></i>Overview</button>
+  <button data-nav="spending"     class="navbtn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-stone-500 dark:text-stone-400"><i data-lucide="pie-chart" class="h-5 w-5"></i>Spending</button>
+  <button data-nav="transactions" class="navbtn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-stone-500 dark:text-stone-400"><i data-lucide="receipt-text" class="h-5 w-5"></i>Activity</button>
+  <button data-nav="settings"     class="navbtn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-stone-500 dark:text-stone-400"><i data-lucide="settings" class="h-5 w-5"></i>Settings</button>
+</nav>
+
+<script>
+/* ============================================================
+   Annie's Money — prototype logic (mock data, no backend)
+   ============================================================ */
+
+// ---- Seeded RNG so the demo is stable across reloads ----
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const rng = mulberry32(20260610);
+const pick = arr => arr[Math.floor(rng()*arr.length)];
+const between = (lo,hi) => lo + rng()*(hi-lo);
+
+// ---- Category model ----
+const CATS = {
+  takings:   { name:'Square takings',   kind:'income',  color:'#4a7c45' },
+  other_in:  { name:'Other income',     kind:'income',  color:'#8aa650' },
+  suppliers: { name:'Suppliers',        kind:'expense', color:'#cf7c46' },
+  rent:      { name:'Rent & utilities', kind:'expense', color:'#6b8f71' },
+  wages:     { name:'Wages',            kind:'expense', color:'#b5854b' },
+  fees:      { name:'Card fees',        kind:'expense', color:'#9a8c6a' },
+  equipment: { name:'Equipment',        kind:'expense', color:'#4d9e8f' },
+  marketing: { name:'Marketing',        kind:'expense', color:'#c2603f' },
+  other_out: { name:'Other',            kind:'expense', color:'#a8a29e' },
+  transfer:  { name:'Internal transfer',kind:'transfer',color:'#d6d3cb' },
+};
+
+const SUPPLIERS = ['Bidfood','Brakes','Booker Wholesale','Cotswold Fayre','Riverford Organic','New Forest Coffee','Local Dairy Co','Fresh Produce Ltd'];
+const EXP_DEFS = [
+  { cat:'suppliers', payees:SUPPLIERS, lo:45, hi:520, perDay:1.4 },
+  { cat:'wages',     payees:['Payroll — Kitchen','Payroll — Front'], lo:280, hi:760, perDay:0.18 },
+  { cat:'rent',      payees:['Property rent','British Gas','Thames Water','EDF Energy','BT Business'], lo:60, hi:1850, perDay:0.12 },
+  { cat:'fees',      payees:['Square fees','Card processing'], lo:8, hi:46, perDay:0.5 },
+  { cat:'equipment', payees:['Nisbets Catering','Espresso Service Co','Crockery Direct'], lo:30, hi:430, perDay:0.08 },
+  { cat:'marketing', payees:['Meta Ads','Local Press','Flyer Print Co'], lo:15, hi:180, perDay:0.1 },
+  { cat:'other_out', payees:['Royal Mail','Window Cleaner','Waste Collection','Sundries'], lo:6, hi:90, perDay:0.25 },
+];
+
+// ---- Build ~140 days of transactions ----
+const DAY = 86400000;
+const TODAY = new Date('2026-06-10T12:00:00');
+function startOfDay(d){const x=new Date(d);x.setHours(0,0,0,0);return x;}
+const txns = [];
+let tid = 1;
+for (let back = 140; back >= 0; back--) {
+  const date = startOfDay(new Date(TODAY.getTime() - back*DAY));
+  const dow = date.getDay(); // 0 Sun .. 6 Sat
+  const weekendBoost = (dow===5||dow===6) ? 1.55 : (dow===0?1.2:1);
+  const seasonal = 1 + 0.12*Math.sin(back/9);
+
+  // Square takings — several card batches per day
+  const batches = 2 + Math.floor(rng()*3);
+  for (let b=0;b<batches;b++){
+    const amt = between(70, 340) * weekendBoost * seasonal;
+    txns.push({ id:tid++, date:new Date(date.getTime()+ (10+b*3)*3600000), source:'square', dir:'in',
+      amount:Math.round(amt*100), cat:'takings', desc:'Square card takings', payee:'Square' });
+  }
+  // occasional other income (cash-up / vouchers)
+  if (rng()<0.08){ txns.push({ id:tid++, date:new Date(date.getTime()+18*3600000), source:'zempler', dir:'in',
+      amount:Math.round(between(40,260)*100), cat:'other_in', desc:'Cash deposit', payee:'Counter deposit' }); }
+
+  // Square payout settling into Zempler (internal transfer) ~ every couple of days
+  if (rng()<0.6){ txns.push({ id:tid++, date:new Date(date.getTime()+7*3600000), source:'zempler', dir:'in',
+      amount:Math.round(between(280,920)*100), cat:'transfer', desc:'SQUARE UK PAYOUT', payee:'Square' }); }
+
+  // Expenses from Zempler
+  EXP_DEFS.forEach(def=>{
+    if (rng() < def.perDay){
+      const amt = between(def.lo, def.hi) * (def.cat==='suppliers'?seasonal:1);
+      txns.push({ id:tid++, date:new Date(date.getTime()+ (9+Math.floor(rng()*8))*3600000), source:'zempler', dir:'out',
+        amount:-Math.round(amt*100), cat:def.cat, desc:pick(def.payees), payee:pick(def.payees) });
+    }
+  });
+}
+txns.sort((a,b)=>b.date-a.date);
+
+// ---- Money + date helpers ----
+const fmtGBP = (p,opts={}) => {
+  const v = p/100;
+  return (v<0?'-':'') + '£' + Math.abs(v).toLocaleString('en-GB',{minimumFractionDigits:opts.dp??0,maximumFractionDigits:opts.dp??0});
+};
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function startOfWeek(d){const x=startOfDay(d);const day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);return x;} // Monday
+function startOfMonth(d){return new Date(d.getFullYear(),d.getMonth(),1);}
+function startOfQuarter(d){return new Date(d.getFullYear(),Math.floor(d.getMonth()/3)*3,1);}
+function startOfYear(d){return new Date(d.getFullYear(),0,1);}
+
+// ---- Period state ----
+const state = { g:'month', offset:0, view:'overview', search:'', source:'all', dir:'all' };
+
+// Returns {start,end,label,buckets:[{start,end,label}]}
+function computePeriod(g, offset){
+  let start, end, label, buckets=[];
+  const base = TODAY;
+  if (g==='day'){
+    start = startOfDay(new Date(base.getTime()+offset*DAY));
+    end = new Date(start.getTime()+DAY);
+    label = offset===0?'Today':offset===-1?'Yesterday':start.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    for(let h=0;h<24;h+=2){ const s=new Date(start.getTime()+h*3600000); buckets.push({start:s,end:new Date(s.getTime()+2*3600000),label:String(h).padStart(2,'0')}); }
+  } else if (g==='week'){
+    start = startOfWeek(new Date(base.getTime()+offset*7*DAY));
+    end = new Date(start.getTime()+7*DAY);
+    label = offset===0?'This week':offset===-1?'Last week':`Wk of ${start.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`;
+    for(let i=0;i<7;i++){ const s=new Date(start.getTime()+i*DAY); buckets.push({start:s,end:new Date(s.getTime()+DAY),label:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}); }
+  } else if (g==='month'){
+    start = new Date(base.getFullYear(),base.getMonth()+offset,1);
+    end = new Date(base.getFullYear(),base.getMonth()+offset+1,1);
+    label = offset===0?'This month':start.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    const days=(end-start)/DAY;
+    for(let i=0;i<days;i++){ const s=new Date(start.getTime()+i*DAY); buckets.push({start:s,end:new Date(s.getTime()+DAY),label:String(i+1)}); }
+  } else if (g==='quarter'){
+    const q0 = startOfQuarter(base); const s = new Date(q0.getFullYear(),q0.getMonth()+offset*3,1);
+    start=s; end=new Date(s.getFullYear(),s.getMonth()+3,1);
+    label = `Q${Math.floor(s.getMonth()/3)+1} ${s.getFullYear()}`+(offset===0?' (current)':'');
+    for(let m=0;m<3;m++){ const ms=new Date(s.getFullYear(),s.getMonth()+m,1); buckets.push({start:ms,end:new Date(s.getFullYear(),s.getMonth()+m+1,1),label:MONTHS[ms.getMonth()]}); }
+  } else { // year
+    const s=new Date(base.getFullYear()+offset,0,1); start=s; end=new Date(base.getFullYear()+offset+1,0,1);
+    label = String(s.getFullYear())+(offset===0?' (YTD)':'');
+    for(let m=0;m<12;m++){ const ms=new Date(s.getFullYear(),m,1); buckets.push({start:ms,end:new Date(s.getFullYear(),m+1,1),label:MONTHS[m]}); }
+  }
+  return {start,end,label,buckets};
+}
+
+function txnsInRange(start,end){ return txns.filter(t=> t.date>=start && t.date<end); }
+
+// income/expense exclude transfers
+function totals(list){
+  let income=0, spend=0;
+  list.forEach(t=>{ if(CATS[t.cat].kind==='income') income+=t.amount; else if(CATS[t.cat].kind==='expense') spend+= -t.amount; });
+  return {income,spend,net:income-spend};
+}
+
+// ---- Charts ----
+let barChart, donutChart;
+function chartColors(){
+  const dark = document.documentElement.classList.contains('dark');
+  return { grid: dark?'rgba(148,163,184,.15)':'rgba(100,116,139,.15)', tick: dark?'#94a3b8':'#64748b' };
+}
+
+function renderBar(period){
+  const inc = period.buckets.map(b=> totals(txnsInRange(b.start,b.end)).income/100);
+  const exp = period.buckets.map(b=> totals(txnsInRange(b.start,b.end)).spend/100);
+  const labels = period.buckets.map(b=>b.label);
+  const c = chartColors();
+  const data = {
+    labels,
+    datasets:[
+      { label:'Income', data:inc, backgroundColor:'#4a7c45', borderRadius:4, maxBarThickness:26 },
+      { label:'Spend',  data:exp, backgroundColor:'#cf7c46', borderRadius:4, maxBarThickness:26 },
+    ]
+  };
+  const opts = {
+    responsive:true, maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(ctx)=>`${ctx.dataset.label}: £${ctx.parsed.y.toLocaleString('en-GB',{maximumFractionDigits:0})}` } } },
+    scales:{
+      x:{ grid:{display:false}, ticks:{ color:c.tick, maxRotation:0, autoSkip:true, font:{size:11} } },
+      y:{ grid:{color:c.grid}, ticks:{ color:c.tick, callback:v=>'£'+(v>=1000?(v/1000)+'k':v), font:{size:11} }, beginAtZero:true },
+    }
+  };
+  if(barChart){ barChart.data=data; barChart.options=opts; barChart.update(); }
+  else barChart = new Chart(document.getElementById('barChart'), {type:'bar',data,options:opts});
+}
+
+function renderDonut(list){
+  const byCat = {};
+  list.forEach(t=>{ if(CATS[t.cat].kind==='expense'){ byCat[t.cat]=(byCat[t.cat]||0)+ -t.amount; } });
+  const entries = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  const c = chartColors();
+  const data = { labels: entries.map(e=>CATS[e[0]].name),
+    datasets:[{ data: entries.map(e=>e[1]/100), backgroundColor: entries.map(e=>CATS[e[0]].color), borderWidth:2, borderColor: document.documentElement.classList.contains('dark')?'#0f172a':'#fff' }] };
+  const opts = { responsive:true, maintainAspectRatio:false, cutout:'68%',
+    plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(ctx)=>`${ctx.label}: £${ctx.parsed.toLocaleString('en-GB',{maximumFractionDigits:0})}` } } } };
+  if(donutChart){ donutChart.data=data; donutChart.options=opts; donutChart.update(); }
+  else donutChart = new Chart(document.getElementById('donutChart'), {type:'doughnut',data,options:opts});
+  return entries;
+}
+
+// ---- Source badge ----
+function badge(src){
+  if(src==='square') return `<span class="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">Square</span>`;
+  return `<span class="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-500">Zempler</span>`;
+}
+function catPill(cat){
+  const c=CATS[cat]; return `<span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full" style="background:${c.color}1f;color:${c.color}"><span class="h-1.5 w-1.5 rounded-full" style="background:${c.color}"></span>${c.name}</span>`;
+}
+function txnRow(t){
+  const out = t.amount<0;
+  return `<div class="flex items-center gap-3 px-4 py-3">
+    <div class="h-9 w-9 rounded-full grid place-items-center shrink-0 ${out?'bg-clay-500/10 dark:bg-clay-500/10 text-clay-500':'bg-brand-500/10 dark:bg-brand-500/10 text-brand-500'}">
+      <i data-lucide="${out?'arrow-up-right':'arrow-down-left'}" class="h-4 w-4"></i>
+    </div>
+    <div class="min-w-0 flex-1">
+      <p class="text-sm font-medium truncate">${t.desc}</p>
+      <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">${badge(t.source)} ${catPill(t.cat)}</div>
+    </div>
+    <div class="text-right shrink-0">
+      <p class="text-sm font-semibold tabular ${out?'text-stone-800 dark:text-stone-100':'text-brand-600 dark:text-brand-400'}">${out?'':'+'}${fmtGBP(t.amount,{dp:2})}</p>
+      <p class="text-[11px] text-stone-400 dark:text-stone-500 tabular">${t.date.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</p>
+    </div>
+  </div>`;
+}
+
+// ---- Render everything for current state ----
+function render(){
+  const period = computePeriod(state.g, state.offset);
+  const list = txnsInRange(period.start, period.end);
+  const tot = totals(list);
+
+  // previous period for delta — like-for-like: if current period is still in
+  // progress, compare only the same elapsed span of the previous period.
+  const prevPeriod = computePeriod(state.g, state.offset-1);
+  let prevEnd = prevPeriod.end;
+  if (state.offset===0){ const elapsed = TODAY - period.start; prevEnd = new Date(prevPeriod.start.getTime()+elapsed); }
+  const prevTot = totals(txnsInRange(prevPeriod.start, prevEnd));
+  // Percentage change is only meaningful against a positive base; when the
+  // previous value is zero or negative (common for "net"), fall back to the
+  // absolute £ change so we never show artefacts like "▼480%".
+  const delta = (cur,prev)=>{
+    if(prev<=0){ const diff=cur-prev; if(diff===0) return '—'; return (diff>0?'▲ ':'▼ ')+fmtGBP(Math.abs(diff))+' vs prev'; }
+    const pct=Math.round((cur-prev)/prev*100); return (pct>=0?'▲ ':'▼ ')+Math.abs(pct)+'% vs prev';
+  };
+  const deltaClass = (cur,prev,goodUp=true)=>{ if(cur===prev) return 'text-stone-500 dark:text-stone-400'; const up=cur>=prev; const good=goodUp?up:!up; return good?'text-brand-600 dark:text-brand-400':'text-clay-500'; };
+
+  // period label + nav
+  document.getElementById('periodLabel').textContent = period.label;
+  document.getElementById('nextPeriod').disabled = state.offset>=0;
+  const subTxt = 'By '+({day:'2-hour block',week:'day',month:'day',quarter:'month',year:'month'})[state.g];
+  document.getElementById('chartSub').textContent = subTxt;
+  document.getElementById('spendSub').textContent = period.label;
+
+  // KPIs
+  document.getElementById('kpiBalance').textContent = fmtGBP(1284765); // mock live balance £12,847.65
+  document.getElementById('kpiIncome').textContent = fmtGBP(tot.income);
+  document.getElementById('kpiSpend').textContent = fmtGBP(tot.spend);
+  document.getElementById('kpiNet').textContent = fmtGBP(tot.net);
+  const di=document.getElementById('kpiIncomeDelta'); di.textContent=delta(tot.income,prevTot.income); di.className='mt-1 text-xs '+deltaClass(tot.income,prevTot.income,true);
+  const ds=document.getElementById('kpiSpendDelta'); ds.textContent=delta(tot.spend,prevTot.spend); ds.className='mt-1 text-xs '+deltaClass(tot.spend,prevTot.spend,false);
+  const dn=document.getElementById('kpiNetDelta'); dn.textContent=delta(tot.net,prevTot.net); dn.className='mt-1 text-xs '+deltaClass(tot.net,prevTot.net,true);
+
+  // charts
+  renderBar(period);
+  const donutEntries = renderDonut(list);
+  document.getElementById('donutTotal').textContent = fmtGBP(tot.spend);
+
+  // overview: top cats
+  const ovTop = document.getElementById('ovTopCats');
+  if(donutEntries.length===0){ ovTop.innerHTML='<p class="text-sm text-stone-500 dark:text-stone-400">No spend in this period.</p>'; }
+  else {
+    const max = donutEntries[0][1];
+    ovTop.innerHTML = donutEntries.slice(0,5).map(([cat,amt])=>{
+      const c=CATS[cat]; const pct=Math.round(amt/max*100);
+      return `<div>
+        <div class="flex items-center justify-between text-sm mb-1"><span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style="background:${c.color}"></span>${c.name}</span><span class="font-medium tabular">${fmtGBP(amt)}</span></div>
+        <div class="h-1.5 rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:${c.color}"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  // overview recent
+  document.getElementById('ovRecent').innerHTML = list.slice(0,6).map(txnRow).join('') || '<p class="text-sm text-stone-500 dark:text-stone-400 py-4">Nothing here yet.</p>';
+
+  // spending breakdown list
+  const spendList = document.getElementById('spendList');
+  if(donutEntries.length===0){ spendList.innerHTML='<p class="text-sm text-stone-500 dark:text-stone-400">No spending recorded in this period.</p>'; }
+  else {
+    spendList.innerHTML = donutEntries.map(([cat,amt])=>{
+      const c=CATS[cat]; const pct=Math.round(amt/tot.spend*100);
+      return `<div>
+        <div class="flex items-center justify-between text-sm mb-1.5"><span class="flex items-center gap-2 font-medium"><span class="h-3 w-3 rounded-sm" style="background:${c.color}"></span>${c.name}</span><span class="tabular"><span class="font-semibold">${fmtGBP(amt)}</span> <span class="text-stone-400 dark:text-stone-500">· ${pct}%</span></span></div>
+        <div class="h-2 rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:${c.color}"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  renderTxns(list);
+  lucide.createIcons();
+}
+
+// ---- Transactions filtering ----
+let lastList=[];
+function renderTxns(list){
+  lastList=list;
+  let f = list.filter(t=>{
+    if(state.source!=='all' && t.source!==state.source) return false;
+    if(state.dir!=='all' && t.dir!==state.dir) return false;
+    if(state.search){ const q=state.search.toLowerCase(); if(!(t.desc.toLowerCase().includes(q)||t.payee.toLowerCase().includes(q))) return false; }
+    return true;
+  });
+  const wrap=document.getElementById('txnList'); const empty=document.getElementById('txnEmpty');
+  if(f.length===0){ wrap.innerHTML=''; empty.classList.remove('hidden'); }
+  else { empty.classList.add('hidden'); wrap.innerHTML=f.slice(0,120).map(txnRow).join(''); }
+  lucide.createIcons();
+}
+
+// ---- Settings static bits ----
+document.getElementById('setSquareCount').textContent = txns.filter(t=>t.source==='square').length.toLocaleString('en-GB');
+document.getElementById('catRules').innerHTML = Object.entries(CATS).map(([k,c])=>`<span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full" style="background:${c.color}1f;color:${c.color}"><span class="h-1.5 w-1.5 rounded-full" style="background:${c.color}"></span>${c.name}</span>`).join('');
+
+// ---- Navigation ----
+function setView(v){
+  state.view=v;
+  document.querySelectorAll('[data-view]').forEach(s=>s.classList.toggle('active', s.dataset.view===v));
+  document.getElementById('pageTitle').textContent = {overview:'Overview',spending:'Spending',transactions:'Transactions',settings:'Settings'}[v];
+  // active states
+  document.querySelectorAll('.navbtn').forEach(b=>{
+    const on = b.dataset.nav===v;
+    b.classList.toggle('bg-brand-50', on); b.classList.toggle('dark:bg-brand-500/10', on);
+    b.classList.toggle('text-brand-800', on); b.classList.toggle('dark:text-brand-400', on);
+  });
+  window.scrollTo({top:0,behavior:'instant'});
+}
+document.querySelectorAll('.navbtn').forEach(b=> b.dataset.nav && b.addEventListener('click',()=>setView(b.dataset.nav)));
+
+// ---- Granularity + period ----
+function setGran(g){ state.g=g; state.offset=0; document.querySelectorAll('.seg').forEach(s=>s.classList.toggle('seg-active', s.dataset.g===g)); render(); }
+document.querySelectorAll('.seg').forEach(s=> s.addEventListener('click',()=>setGran(s.dataset.g)));
+document.getElementById('prevPeriod').addEventListener('click',()=>{ state.offset--; render(); });
+document.getElementById('nextPeriod').addEventListener('click',()=>{ if(state.offset<0){ state.offset++; render(); } });
+
+// ---- Filters ----
+document.getElementById('txnSearch').addEventListener('input',e=>{ state.search=e.target.value; renderTxns(lastList); });
+document.getElementById('txnSource').addEventListener('change',e=>{ state.source=e.target.value; renderTxns(lastList); });
+document.getElementById('txnDir').addEventListener('change',e=>{ state.dir=e.target.value; renderTxns(lastList); });
+
+// ---- Sync button (demo flourish) ----
+document.getElementById('syncBtn').addEventListener('click',function(){
+  const icon=this.querySelector('svg'); if(icon) icon.classList.add('animate-spin');
+  setTimeout(()=>{ if(icon) icon.classList.remove('animate-spin'); render(); }, 900);
+});
+
+// ---- Theme ----
+const themeBtn = document.getElementById('themeBtn');
+function setThemeIcon(dark){ themeBtn.innerHTML = `<i data-lucide="${dark?'sun':'moon'}" class="h-[18px] w-[18px]"></i>`; lucide.createIcons(); }
+function applyTheme(dark){
+  document.documentElement.classList.toggle('dark', dark);
+  localStorage.setItem('am-theme', dark?'dark':'light');
+  setThemeIcon(dark);
+  if(barChart||donutChart){ render(); }
+}
+themeBtn.addEventListener('click',()=> applyTheme(!document.documentElement.classList.contains('dark')));
+(function initTheme(){ const saved=localStorage.getItem('am-theme'); const dark = saved? saved==='dark' : window.matchMedia('(prefers-color-scheme: dark)').matches; document.documentElement.classList.toggle('dark',dark); })();
+
+// ---- Annie's On The Court logo (recreated as inline SVG) ----
+const LOGO_SVG = `<svg viewBox="0 0 100 100" class="h-full w-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Annie's On The Court">
+  <circle cx="50" cy="50" r="49" fill="#24412e"/>
+  <circle cx="50" cy="50" r="45.5" fill="#f7f2e7"/>
+  <text x="50" y="41" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="17" fill="#24412e" letter-spacing="0.5">ANNIE&#8217;S</text>
+  <text x="50" y="54" text-anchor="middle" font-family="Georgia,serif" font-size="7.5" fill="#24412e" letter-spacing="2.5">ON THE</text>
+  <text x="35.5" y="73" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="15.5" fill="#24412e">C</text>
+  <text x="61" y="73" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="15.5" fill="#24412e" letter-spacing="0.5">URT</text>
+  <circle cx="47.5" cy="68" r="6.2" fill="#c9dd5a"/>
+  <path d="M41.5 65 q6 3.4 12 0 M41.5 71 q6 -3.4 12 0" stroke="#24412e" stroke-width="1" fill="none" stroke-linecap="round"/>
+</svg>`;
+document.querySelectorAll('.annies-logo').forEach(el=>{ el.innerHTML=LOGO_SVG; });
+
+// ---- Boot ----
+lucide.createIcons();
+setThemeIcon(document.documentElement.classList.contains('dark'));
+setGran('month');
+setView('overview');
+</script>
+</body>
+</html>
